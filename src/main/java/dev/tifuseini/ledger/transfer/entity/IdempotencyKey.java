@@ -17,26 +17,25 @@ import java.util.UUID;
 public class IdempotencyKey implements Persistable<String> {
 
     @Id
-    @Column(name = "idempotency_key",length = 100)
+    @Column(name = "idempotency_key", length = 100)
     private String key;
 
-    @Column(nullable = false,updatable = false,length = 200)
+    @Column(nullable = false, updatable = false, length = 200)
     private String fingerprint;
 
-    @Column(name = "transfer_id",nullable = false,updatable = false)
+    @Column(name = "transfer_id", nullable = false, updatable = false)
     private UUID transferId;
 
-    @Column(name = "created_at",nullable = false,updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Transient
     private boolean persisted;
 
-    protected IdempotencyKey(){
-
+    protected IdempotencyKey() {
     }
 
-    public IdempotencyKey(String key,String fingerprint,UUID transferId){
+    public IdempotencyKey(String key, String fingerprint, UUID transferId) {
         this.key = key;
         this.fingerprint = fingerprint;
         this.transferId = transferId;

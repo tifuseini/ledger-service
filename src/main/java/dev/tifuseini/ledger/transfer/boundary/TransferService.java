@@ -4,13 +4,17 @@ import dev.tifuseini.ledger.accounts.boundary.AccountNotFoundException;
 import dev.tifuseini.ledger.accounts.control.AccountRepository;
 import dev.tifuseini.ledger.accounts.entity.Account;
 import dev.tifuseini.ledger.accounts.entity.AccountType;
+import dev.tifuseini.ledger.transfer.control.IdempotencyKeyRepository;
 import dev.tifuseini.ledger.transfer.control.Postings;
 import dev.tifuseini.ledger.transfer.control.TransferRepository;
+import dev.tifuseini.ledger.transfer.entity.IdempotencyKey;
 import dev.tifuseini.ledger.transfer.entity.Transfer;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -18,16 +22,27 @@ public class TransferService {
 
     private final AccountRepository accountRepository;
     private final TransferRepository transferRepository;
+    private final IdempotencyKeyRepository idempotencyKeyRepository;
     private final Postings postings;
 
-    public TransferService(AccountRepository accountRepository, TransferRepository transferRepository, Postings postings) {
+    public TransferService(AccountRepository accountRepository,
+                           TransferRepository transferRepository,
+                           IdempotencyKeyRepository idempotencyKeyRepository,
+                           Postings postings) {
         this.accountRepository = accountRepository;
         this.transferRepository = transferRepository;
+        this.idempotencyKeyRepository = idempotencyKeyRepository;
         this.postings = postings;
     }
 
     @Transactional
-    public Transfer transfer(UUID fromAccountId, UUID toAccountId, BigDecimal amount, String currencyCode) {
+    public Transfer transfer(String idempotencyKey, UUID fromAccountId, UUID toAccountId, BigDecimal amount,
+            String currencyCode) {
+        String fingerprint = "transfer:" + fromAccountId + ":" + toAccountId + ":" + plain(amount) + ":" + currencyCode;
+        Optional<Transfer> previous = replay(idempotencyKey, fingerprint);
+        if (previous.isPresent()) {
+            return previous.get();
+        }
         if (fromAccountId.equals(toAccountId)) {
             throw new InvalidTransferException("cannot transfer to the same account");
         }
@@ -36,23 +51,57 @@ public class TransferService {
         checkCurrency(from, currencyCode);
         checkCurrency(to, currencyCode);
         checkAmount(amount, from);
-        return postings.post(from, to, amount);
+        Transfer transfer = postings.post(from, to, amount);
+        remember(idempotencyKey, fingerprint, transfer);
+        return transfer;
     }
 
     @Transactional
-    public Transfer deposit(UUID accountId, BigDecimal amount, String currencyCode) {
+    public Transfer deposit(String idempotencyKey, UUID accountId, BigDecimal amount, String currencyCode) {
+        String fingerprint = "deposit:" + accountId + ":" + plain(amount) + ":" + currencyCode;
+        Optional<Transfer> previous = replay(idempotencyKey, fingerprint);
+        if (previous.isPresent()) {
+            return previous.get();
+        }
         Account to = customerAccount(accountId);
         checkCurrency(to, currencyCode);
         checkAmount(amount, to);
         Account settlement = accountRepository.findByTypeAndCurrency(AccountType.SETTLEMENT, to.getCurrency())
                 .orElseThrow(() -> new IllegalStateException("no settlement account for " + to.getCurrency()));
-
-        return postings.post(settlement, to, amount);
+        Transfer transfer = postings.post(settlement, to, amount);
+        remember(idempotencyKey, fingerprint, transfer);
+        return transfer;
     }
 
     @Transactional(readOnly = true)
     public Transfer get(UUID id) {
         return transferRepository.findWithEntriesById(id).orElseThrow(() -> new TransferNotFoundException(id));
+    }
+
+    private Optional<Transfer> replay(String idempotencyKey, String fingerprint) {
+        return idempotencyKeyRepository.findById(idempotencyKey).map(saved -> {
+            if (!saved.getFingerprint().equals(fingerprint)) {
+                throw new IdempotencyKeyReusedException(idempotencyKey);
+            }
+            // the foreign key guarantees the transfer exists
+            return transferRepository.findWithEntriesById(saved.getTransferId()).orElseThrow();
+        });
+    }
+
+    private void remember(String idempotencyKey, String fingerprint, Transfer transfer) {
+        // flush the postings first so a failure below can only come from the key insert
+        transferRepository.flush();
+        try {
+            idempotencyKeyRepository.saveAndFlush(new IdempotencyKey(idempotencyKey, fingerprint, transfer.getId()));
+        } catch (DataIntegrityViolationException e) {
+            // a concurrent request with the same key committed first -> this transaction rolls back, money moves once
+            throw new IdempotencyKeyConflictException(idempotencyKey);
+        }
+    }
+
+    // 30.5 and 30.50 are the same money -> same fingerprint
+    private static String plain(BigDecimal amount) {
+        return amount.stripTrailingZeros().toPlainString();
     }
 
     private Account customerAccount(UUID id) {

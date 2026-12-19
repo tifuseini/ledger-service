@@ -3,6 +3,8 @@ package dev.tifuseini.ledger.problems.boundary;
 import dev.tifuseini.ledger.accounts.boundary.AccountNotFoundException;
 import dev.tifuseini.ledger.accounts.boundary.UnsupportedCurrencyException;
 import dev.tifuseini.ledger.accounts.entity.InsufficientFundsException;
+import dev.tifuseini.ledger.transfer.boundary.IdempotencyKeyConflictException;
+import dev.tifuseini.ledger.transfer.boundary.IdempotencyKeyReusedException;
 import dev.tifuseini.ledger.transfer.boundary.InvalidTransferException;
 import dev.tifuseini.ledger.transfer.boundary.TransferNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -36,5 +38,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(InsufficientFundsException.class)
     ProblemDetail handleInsufficientFunds(InsufficientFundsException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKeyReusedException.class)
+    ProblemDetail handleIdempotencyKeyReused(IdempotencyKeyReusedException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKeyConflictException.class)
+    ProblemDetail handleIdempotencyKeyConflict(IdempotencyKeyConflictException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 }
