@@ -46,8 +46,17 @@ public class TransferService {
         if (fromAccountId.equals(toAccountId)) {
             throw new InvalidTransferException("cannot transfer to the same account");
         }
-        Account from = customerAccount(fromAccountId);
-        Account to = customerAccount(toAccountId);
+        Account from ;
+        Account to;
+        // always lock the smaller id first -> A to B and B to A at the same time can't deadlock
+        if(fromAccountId.compareTo(toAccountId) < 0){
+            from = customerAccount(fromAccountId);
+            to = customerAccount(toAccountId);
+        } else {
+            to = customerAccount(toAccountId);
+            from = customerAccount(fromAccountId);
+        }
+
         checkCurrency(from, currencyCode);
         checkCurrency(to, currencyCode);
         checkAmount(amount, from);
@@ -66,7 +75,8 @@ public class TransferService {
         Account to = customerAccount(accountId);
         checkCurrency(to, currencyCode);
         checkAmount(amount, to);
-        Account settlement = accountRepository.findByTypeAndCurrency(AccountType.SETTLEMENT, to.getCurrency())
+        // settlement is locked last, after the customer -> no lock cycle with transfers or other deposits
+        Account settlement = accountRepository.findLockedByTypeAndCurrency(AccountType.SETTLEMENT, to.getCurrency())
                 .orElseThrow(() -> new IllegalStateException("no settlement account for " + to.getCurrency()));
         Transfer transfer = postings.post(settlement, to, amount);
         remember(idempotencyKey, fingerprint, transfer);
@@ -105,7 +115,7 @@ public class TransferService {
     }
 
     private Account customerAccount(UUID id) {
-        Account account = accountRepository.findById(id).orElseThrow(() -> new AccountNotFoundException(id));
+        Account account = accountRepository.findLockedById(id).orElseThrow(() -> new AccountNotFoundException(id));
         // settlement accounts only move money through deposits, never through customer transfers
         if (account.getType() != AccountType.CUSTOMER) {
             throw new InvalidTransferException("account " + id + " is not a customer account");
