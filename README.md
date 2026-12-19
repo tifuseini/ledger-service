@@ -8,7 +8,7 @@ A small banking ledger built with Java 21 and Spring Boot. It focuses on the par
 - [x] Transfers using double-entry bookkeeping
 - [x] Idempotency keys so a retried transfer is applied only once
 - [x] Concurrency-safe balance updates
-- [ ] Integration tests with JUnit 5 and Testcontainers
+- [x] Integration tests with JUnit 5 and Testcontainers
 
 ## Design decisions
 
@@ -41,6 +41,15 @@ You need Java 21 and Docker running.
 ```
 
 Swagger UI: http://localhost:8081/swagger-ui.html
+
+## Tests
+
+`./mvnw test` runs unit tests and integration tests against a real PostgreSQL 17 in Docker, so database constraints and row locks are tested for real instead of mocked.
+
+- **Unit tests** cover amount formatting and balanced transfers, with no Spring or database.
+- **HTTP tests** cover deposits, transfers, error responses (400, 404, 422) and idempotent retries.
+- **Concurrency tests** fire simultaneous transfers and check that balances can't be lost, overdrawn or deadlocked.
+- **Every integration test ends with the reconciliation checks:** each transfer sums to zero, each currency's trial balance is zero, and no account balance has drifted from its entries.
 
 ## API
 
