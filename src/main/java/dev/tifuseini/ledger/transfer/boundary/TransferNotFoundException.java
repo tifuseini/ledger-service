@@ -1,4 +1,10 @@
 package dev.tifuseini.ledger.transfer.boundary;
 
-public class TransferNotFoundException {
+import java.util.UUID;
+
+public class TransferNotFoundException extends RuntimeException {
+
+    public TransferNotFoundException(UUID id) {
+        super("transfer " + id + " not found");
+    }
 }
