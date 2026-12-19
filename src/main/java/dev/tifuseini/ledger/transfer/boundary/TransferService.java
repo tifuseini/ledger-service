@@ -46,17 +46,16 @@ public class TransferService {
         if (fromAccountId.equals(toAccountId)) {
             throw new InvalidTransferException("cannot transfer to the same account");
         }
-        Account from ;
+        Account from;
         Account to;
         // always lock the smaller id first -> A to B and B to A at the same time can't deadlock
-        if(fromAccountId.compareTo(toAccountId) < 0){
+        if (fromAccountId.compareTo(toAccountId) < 0) {
             from = customerAccount(fromAccountId);
             to = customerAccount(toAccountId);
         } else {
             to = customerAccount(toAccountId);
             from = customerAccount(fromAccountId);
         }
-
         checkCurrency(from, currencyCode);
         checkCurrency(to, currencyCode);
         checkAmount(amount, from);

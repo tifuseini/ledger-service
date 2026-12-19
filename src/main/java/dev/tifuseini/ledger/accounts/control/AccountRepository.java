@@ -16,5 +16,5 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     Optional<Account> findLockedById(UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Account> findLockedByTypeAndCurrency(AccountType type,Currency currency);
+    Optional<Account> findLockedByTypeAndCurrency(AccountType type, Currency currency);
 }

@@ -7,7 +7,7 @@ A small banking ledger built with Java 21 and Spring Boot. It focuses on the par
 - [x] Accounts with exact decimal balances
 - [x] Transfers using double-entry bookkeeping
 - [x] Idempotency keys so a retried transfer is applied only once
-- [ ] Concurrency-safe balance updates
+- [x] Concurrency-safe balance updates
 - [ ] Integration tests with JUnit 5 and Testcontainers
 
 ## Design decisions
@@ -21,6 +21,7 @@ A small banking ledger built with Java 21 and Spring Boot. It focuses on the par
 - **Entries are never updated or deleted.** A mistake is corrected with a reversing transfer, which keeps the audit trail intact. `accounts.balance` is a cached sum of the entries, and reconciliation queries check that the two agree.
 - **400 vs 422.** A malformed request (bad JSON, an amount like `"abc"`) is a 400. A well-formed request that breaks a business rule (insufficient funds, currency mismatch, too many decimals) is a 422.
 - **Retries never move money twice.** Deposits and transfers require an `Idempotency-Key` header. The key is stored in the same transaction as the postings, so a retry with the same key gets the original transfer back instead of a new one. The same key with a different request is a 422, and two identical requests racing each other get one 201 and one 409.
+- **Concurrent transfers can't lose money.** Accounts are read with `SELECT ... FOR UPDATE`, so a second transfer on the same account waits for the first and sees its committed balance. Locks are taken in id order, with the settlement account last, so two transfers can't deadlock.
 - **Explicit currencies.** Every account has an ISO 4217 currency, and only GHS, USD and EUR are supported.
 - **App-generated UUIDv7 ids.** IDs are time-ordered, which keeps primary-key index inserts sequential, and they're known before the insert.
 - **The schema belongs to migrations.** Flyway creates the schema, and Hibernate only validates against it (`ddl-auto: validate`).
