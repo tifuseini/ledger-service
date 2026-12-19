@@ -7,7 +7,6 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
@@ -16,8 +15,8 @@ import java.util.Currency;
 import java.util.Objects;
 import java.util.UUID;
 
-@Table
-@Entity(name = "accounts")
+@Entity
+@Table(name = "accounts")
 public class Account implements Persistable<UUID> {
 
     @Id
@@ -26,7 +25,7 @@ public class Account implements Persistable<UUID> {
     @Column(nullable = false, length = 3, updatable = false)
     private Currency currency;
 
-    @Column(name = "balance", precision = 19, scale = 4)
+    @Column(name = "balance", nullable = false, precision = 19, scale = 4)
     private BigDecimal balance;
 
     @Column(name = "created_at", nullable = false ,updatable = false)
@@ -47,7 +46,7 @@ public class Account implements Persistable<UUID> {
     }
 
     @Override
-    public @Nullable UUID getId() {
+    public UUID getId() {
         return id;
     }
 
