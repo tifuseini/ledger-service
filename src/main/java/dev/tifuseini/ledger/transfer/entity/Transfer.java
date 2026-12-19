@@ -9,7 +9,6 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
@@ -28,13 +27,13 @@ public class Transfer implements Persistable<UUID> {
     @Id
     private UUID id;
 
-    @Column(nullable = false,updatable = false,length = 3)
+    @Column(nullable = false, updatable = false, length = 3)
     private Currency currency;
 
-    @Column(nullable = false,updatable = false,precision = 19,scale = 4)
+    @Column(nullable = false, updatable = false, precision = 19, scale = 4)
     private BigDecimal amount;
 
-    @Column(name = "created_at", updatable = false,nullable = false)
+    @Column(name = "created_at", updatable = false, nullable = false)
     private Instant createdAt;
 
     @OneToMany(mappedBy = "transfer", cascade = CascadeType.PERSIST)
@@ -43,12 +42,11 @@ public class Transfer implements Persistable<UUID> {
     @Transient
     private boolean persisted;
 
-    protected Transfer(){
-
+    protected Transfer() {
     }
 
-    public Transfer(Supplier<UUID> ids,Currency currency,BigDecimal amount,UUID fromAccountId,UUID toAccountId){
-        if(amount.signum() <= 0){
+    public Transfer(Supplier<UUID> ids, Currency currency, BigDecimal amount, UUID fromAccountId, UUID toAccountId) {
+        if (amount.signum() <= 0) {
             throw new IllegalArgumentException("transfer amount must be positive");
         }
         this.id = ids.get();
@@ -56,8 +54,8 @@ public class Transfer implements Persistable<UUID> {
         this.amount = amount;
         this.createdAt = Instant.now();
         // two legs that cancel out -> every transfer nets to zero by construction
-        this.entries.add(new Entry(ids.get(),this,fromAccountId,amount.negate(),createdAt));
-        this.entries.add(new Entry(ids.get(),this,toAccountId,amount,createdAt));
+        this.entries.add(new Entry(ids.get(), this, fromAccountId, amount.negate(), createdAt));
+        this.entries.add(new Entry(ids.get(), this, toAccountId, amount, createdAt));
     }
 
     public List<Entry> getEntries() {
@@ -77,7 +75,7 @@ public class Transfer implements Persistable<UUID> {
     }
 
     @Override
-    public @Nullable UUID getId() {
+    public UUID getId() {
         return id;
     }
 
@@ -88,11 +86,7 @@ public class Transfer implements Persistable<UUID> {
 
     @PostPersist
     @PostLoad
-    void markPersisted(){
+    void markPersisted() {
         this.persisted = true;
     }
-
-
-
-
 }

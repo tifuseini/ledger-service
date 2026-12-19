@@ -24,7 +24,7 @@ public class AccountResource {
 
     private final AccountService accountService;
 
-    public AccountResource(AccountService accountService){
+    public AccountResource(AccountService accountService) {
         this.accountService = accountService;
     }
 
@@ -32,7 +32,7 @@ public class AccountResource {
     @ApiResponse(responseCode = "201", description = "account opened, Location header points to it")
     @ApiResponse(responseCode = "400", description = "blank or unsupported currency")
     @PostMapping
-    public ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request){
+    public ResponseEntity<AccountResponse> open(@Valid @RequestBody OpenAccountRequest request) {
         Account account = accountService.open(request.currency());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -45,7 +45,7 @@ public class AccountResource {
     @ApiResponse(responseCode = "200", description = "account found")
     @ApiResponse(responseCode = "404", description = "no account with this id")
     @GetMapping("/{id}")
-    public AccountResponse get(@PathVariable UUID id){
+    public AccountResponse get(@PathVariable UUID id) {
         return AccountResponse.from(accountService.get(id));
     }
 }

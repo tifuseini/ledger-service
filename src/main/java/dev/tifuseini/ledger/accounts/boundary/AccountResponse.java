@@ -5,9 +5,7 @@ import dev.tifuseini.ledger.accounts.entity.Account;
 import dev.tifuseini.ledger.accounts.entity.AccountType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.Currency;
 import java.util.UUID;
 
 public record AccountResponse(
@@ -18,12 +16,12 @@ public record AccountResponse(
         AccountType type
 ) {
 
-    static AccountResponse from(Account account){
+    static AccountResponse from(Account account) {
 
         return new AccountResponse(
                 account.getId(),
                 account.getCurrency().getCurrencyCode(),
-                Amounts.format(account.getBalance(),account.getCurrency()),
+                Amounts.format(account.getBalance(), account.getCurrency()),
                 account.getCreatedAt(),
                 account.getType());
     }

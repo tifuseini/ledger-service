@@ -11,5 +11,4 @@ public interface TransferRepository extends JpaRepository<Transfer, UUID> {
 
     @EntityGraph(attributePaths = "entries")
     Optional<Transfer> findWithEntriesById(UUID id);
-
 }

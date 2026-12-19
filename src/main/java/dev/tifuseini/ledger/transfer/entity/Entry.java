@@ -7,9 +7,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import org.jspecify.annotations.Nullable;
-import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -22,23 +19,23 @@ public class Entry {
     @Id
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "transfer_id", nullable = false, updatable = false)
     private Transfer transfer;
 
-    @Column(name = "account_id",nullable = false,updatable = false)
+    @Column(name = "account_id", nullable = false, updatable = false)
     private UUID accountId;
 
-    @Column(nullable = false,updatable = false,precision = 19,scale = 4)
+    @Column(nullable = false, updatable = false, precision = 19, scale = 4)
     private BigDecimal amount;
 
-    @Column(name = "created_at",nullable = false,updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    protected Entry(){
+    protected Entry() {
     }
 
-    public Entry(UUID id,Transfer transfer, UUID accountId, BigDecimal amount,Instant createdAt){
+    Entry(UUID id, Transfer transfer, UUID accountId, BigDecimal amount, Instant createdAt) {
         this.id = id;
         this.transfer = transfer;
         this.accountId = accountId;
@@ -58,7 +55,7 @@ public class Entry {
         return amount;
     }
 
-    public Instant getCreatedAt(){
+    public Instant getCreatedAt() {
         return createdAt;
     }
 }

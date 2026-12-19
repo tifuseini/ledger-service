@@ -15,14 +15,14 @@ public class Postings {
     private final TransferRepository transferRepository;
     private final IdGenerator idGenerator;
 
-    public Postings(TransferRepository transferRepository,IdGenerator idGenerator){
+    public Postings(TransferRepository transferRepository, IdGenerator idGenerator) {
         this.transferRepository = transferRepository;
         this.idGenerator = idGenerator;
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public Transfer post(Account from, Account to , BigDecimal amount){
-        Transfer transfer = new Transfer(idGenerator::next,from.getCurrency(),amount,from.getId(),to.getId());
+    public Transfer post(Account from, Account to, BigDecimal amount) {
+        Transfer transfer = new Transfer(idGenerator::next, from.getCurrency(), amount, from.getId(), to.getId());
         from.post(amount.negate());
         to.post(amount);
         return transferRepository.save(transfer);

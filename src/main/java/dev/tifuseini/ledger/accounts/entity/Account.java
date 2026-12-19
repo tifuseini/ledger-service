@@ -30,21 +30,20 @@ public class Account implements Persistable<UUID> {
     @Column(name = "balance", nullable = false, precision = 19, scale = 4)
     private BigDecimal balance;
 
-    @Column(name = "created_at", nullable = false ,updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Transient
     private boolean persisted;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "type",nullable = false,length = 20,updatable = false)
+    @Column(name = "type", nullable = false, length = 20, updatable = false)
     private AccountType type;
 
-    protected Account(){
-
+    protected Account() {
     }
 
-    public Account(UUID id , Currency currency,AccountType type){
+    public Account(UUID id, Currency currency, AccountType type) {
         this.id = Objects.requireNonNull(id);
         this.currency = Objects.requireNonNull(currency);
         this.balance = BigDecimal.ZERO;
@@ -60,9 +59,9 @@ public class Account implements Persistable<UUID> {
      * @throws InsufficientFundsException
      *     if a customer account would go below zero
      */
-    public void post(BigDecimal amount){
+    public void post(BigDecimal amount) {
         BigDecimal newBalance = balance.add(amount);
-        if(Objects.equals(type,AccountType.CUSTOMER) && newBalance.signum() < 0){
+        if (Objects.equals(type, AccountType.CUSTOMER) && newBalance.signum() < 0) {
             throw new InsufficientFundsException(id);
         }
         this.balance = newBalance;
@@ -80,23 +79,23 @@ public class Account implements Persistable<UUID> {
 
     @PostLoad
     @PostPersist
-    void markPersisted(){
+    void markPersisted() {
         this.persisted = true;
     }
 
-    public Currency getCurrency(){
+    public Currency getCurrency() {
         return currency;
     }
 
-    public BigDecimal getBalance(){
+    public BigDecimal getBalance() {
         return balance;
     }
 
-    public Instant getCreatedAt(){
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public AccountType getType(){
+    public AccountType getType() {
         return type;
     }
 }

@@ -20,14 +20,14 @@ public class AccountService {
 
     private final IdGenerator idGenerator;
 
-    public AccountService(AccountRepository accountRepository,IdGenerator idGenerator){
+    public AccountService(AccountRepository accountRepository, IdGenerator idGenerator) {
         this.accountRepository = accountRepository;
         this.idGenerator = idGenerator;
     }
 
     @Transactional
-    public Account open(String currencyCode){
-        if(!SUPPORTED_CURRENCIES.contains(currencyCode)){
+    public Account open(String currencyCode) {
+        if (!SUPPORTED_CURRENCIES.contains(currencyCode)) {
             throw new UnsupportedCurrencyException(currencyCode);
         }
         final Account account = new Account(
@@ -38,8 +38,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public Account get(UUID id){
+    public Account get(UUID id) {
         return accountRepository.findById(id).orElseThrow(() -> new AccountNotFoundException(id));
     }
-
 }

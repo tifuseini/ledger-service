@@ -6,11 +6,10 @@ import java.util.Currency;
 
 public final class Amounts {
 
-    public  Amounts (){
-
+    private Amounts() {
     }
 
-    public static String format(BigDecimal amount, Currency currency){
+    public static String format(BigDecimal amount, Currency currency) {
         return amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.UNNECESSARY).toPlainString();
     }
 }
