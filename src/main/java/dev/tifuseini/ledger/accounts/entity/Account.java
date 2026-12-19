@@ -2,6 +2,8 @@ package dev.tifuseini.ledger.accounts.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.PostLoad;
 import jakarta.persistence.PostPersist;
@@ -34,15 +36,36 @@ public class Account implements Persistable<UUID> {
     @Transient
     private boolean persisted;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type",nullable = false,length = 20,updatable = false)
+    private AccountType type;
+
     protected Account(){
 
     }
 
-    public Account(UUID id , Currency currency){
+    public Account(UUID id , Currency currency,AccountType type){
         this.id = Objects.requireNonNull(id);
         this.currency = Objects.requireNonNull(currency);
         this.balance = BigDecimal.ZERO;
         this.createdAt = Instant.now();
+        this.type = Objects.requireNonNull(type);
+    }
+
+    /**
+     * Applies one side of a transfer to this account's balance.
+     *
+     * @param amount
+     *     signed amount, negative when money leaves the account
+     * @throws InsufficientFundsException
+     *     if a customer account would go below zero
+     */
+    public void post(BigDecimal amount){
+        BigDecimal newBalance = balance.add(amount);
+        if(Objects.equals(type,AccountType.CUSTOMER) && newBalance.signum() < 0){
+            throw new InsufficientFundsException(id);
+        }
+        this.balance = newBalance;
     }
 
     @Override
@@ -71,5 +94,9 @@ public class Account implements Persistable<UUID> {
 
     public Instant getCreatedAt(){
         return createdAt;
+    }
+
+    public AccountType getType(){
+        return type;
     }
 }

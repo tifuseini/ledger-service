@@ -2,6 +2,7 @@ package dev.tifuseini.ledger.accounts.boundary;
 
 import dev.tifuseini.ledger.accounts.control.AccountRepository;
 import dev.tifuseini.ledger.accounts.entity.Account;
+import dev.tifuseini.ledger.accounts.entity.AccountType;
 import dev.tifuseini.ledger.ids.control.IdGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,10 @@ public class AccountService {
         if(!SUPPORTED_CURRENCIES.contains(currencyCode)){
             throw new UnsupportedCurrencyException(currencyCode);
         }
-        final Account account = new Account(idGenerator.next(), Currency.getInstance(currencyCode));
+        final Account account = new Account(
+                idGenerator.next(),
+                Currency.getInstance(currencyCode),
+                AccountType.CUSTOMER);
         return accountRepository.save(account);
     }
 

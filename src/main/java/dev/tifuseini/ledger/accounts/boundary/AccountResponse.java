@@ -1,6 +1,8 @@
 package dev.tifuseini.ledger.accounts.boundary;
 
+import dev.tifuseini.ledger.accounts.control.Amounts;
 import dev.tifuseini.ledger.accounts.entity.Account;
+import dev.tifuseini.ledger.accounts.entity.AccountType;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.RoundingMode;
@@ -12,15 +14,17 @@ public record AccountResponse(
         UUID id,
         @Schema(example = "GHS") String currency,
         @Schema(description = "exact decimal as a string, scaled to the currency's minor units", example = "0.00") String balance,
-        Instant createdAt
+        Instant createdAt,
+        AccountType type
 ) {
 
     static AccountResponse from(Account account){
-        Currency currency = account.getCurrency();
 
-        String balance = account.getBalance()
-                .setScale(currency.getDefaultFractionDigits(), RoundingMode.UNNECESSARY).toPlainString();
-
-        return new AccountResponse(account.getId(),currency.getCurrencyCode(),balance,account.getCreatedAt());
+        return new AccountResponse(
+                account.getId(),
+                account.getCurrency().getCurrencyCode(),
+                Amounts.format(account.getBalance(),account.getCurrency()),
+                account.getCreatedAt(),
+                account.getType());
     }
 }
