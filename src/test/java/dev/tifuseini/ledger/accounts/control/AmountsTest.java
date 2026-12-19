@@ -13,19 +13,18 @@ class AmountsTest {
     private static final Currency GHS = Currency.getInstance("GHS");
 
     @Test
-    void formatsToTheCurrencyMinorUnits(){
-        assertThat(Amounts.format(new BigDecimal("30.5000"),GHS)).isEqualTo("30.50");
+    void formatsToTheCurrencyMinorUnits() {
+        assertThat(Amounts.format(new BigDecimal("30.5000"), GHS)).isEqualTo("30.50");
     }
 
     @Test
-    void neverUsesScientificNotation(){
-        assertThat(Amounts.format(new BigDecimal("1E+3"),GHS)).isEqualTo("1000.00");
-
+    void neverUsesScientificNotation() {
+        assertThat(Amounts.format(new BigDecimal("1E+3"), GHS)).isEqualTo("1000.00");
     }
 
     @Test
-    void refuseToRoundSilently(){
-        assertThatThrownBy(() -> Amounts.format(new BigDecimal("1.2345"),GHS))
+    void refusesToRoundSilently() {
+        assertThatThrownBy(() -> Amounts.format(new BigDecimal("1.2345"), GHS))
                 .isInstanceOf(ArithmeticException.class);
     }
 }

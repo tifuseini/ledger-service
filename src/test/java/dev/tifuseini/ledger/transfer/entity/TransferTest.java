@@ -10,32 +10,30 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-
 class TransferTest {
 
     private static final Currency GHS = Currency.getInstance("GHS");
 
-    UUID from = UUID.randomUUID();
-    UUID to = UUID.randomUUID();
+    private final UUID from = UUID.randomUUID();
+    private final UUID to = UUID.randomUUID();
 
     private Transfer transfer;
 
     @BeforeEach
-    void setUp(){
-        transfer = new Transfer(UUID::randomUUID,GHS,new BigDecimal("30.50"),from,to);
+    void setUp() {
+        transfer = new Transfer(UUID::randomUUID, GHS, new BigDecimal("30.50"), from, to);
     }
 
     @Test
-    void entriesCancelOut(){
+    void entriesCancelOut() {
         assertThat(transfer.getEntries()).hasSize(2);
         BigDecimal sum = transfer.getEntries().stream()
-                .map(Entry::getAmount).reduce(BigDecimal.ZERO,BigDecimal::add);
+                .map(Entry::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         assertThat(sum).isEqualByComparingTo("0");
     }
 
     @Test
-    void debitsSenderAndCreditsReceiver(){
-
+    void debitsSenderAndCreditsReceiver() {
         assertThat(transfer.getEntries())
                 .anySatisfy(entry -> {
                     assertThat(entry.getAccountId()).isEqualTo(from);
@@ -48,17 +46,14 @@ class TransferTest {
     }
 
     @Test
-    void rejectsZeroAmount(){
+    void rejectsZeroAmount() {
         assertThatThrownBy(() -> new Transfer(UUID::randomUUID, GHS, BigDecimal.ZERO, from, to))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-
     @Test
-    void entriesCannotBeChangedFromOutside(){
+    void entriesCannotBeChangedFromOutside() {
         assertThatThrownBy(() -> transfer.getEntries().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
-
-
 }
