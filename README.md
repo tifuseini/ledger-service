@@ -5,7 +5,7 @@ A small banking ledger built with Java 21 and Spring Boot. It focuses on the par
 ## Roadmap
 
 - [x] Accounts with exact decimal balances
-- [ ] Transfers using double-entry bookkeeping (in progress)
+- [x] Transfers using double-entry bookkeeping
 - [ ] Idempotency keys so a retried transfer is applied only once
 - [ ] Concurrency-safe balance updates
 - [ ] Integration tests with JUnit 5 and Testcontainers
@@ -15,6 +15,11 @@ A small banking ledger built with Java 21 and Spring Boot. It focuses on the par
 - **Money is never a double.** Amounts are `BigDecimal` in Java and `NUMERIC(19, 4)` in PostgreSQL, and they travel as JSON strings (`"30.50"`) so clients can't lose precision.
 - **No silent rounding.** Amounts are formatted with `RoundingMode.UNNECESSARY`, so a balance with more decimals than its currency allows fails loudly instead of being rounded away.
 - **Money doesn't appear from nowhere.** Accounts open at zero, and there's no balance setter. Balances change only through postings.
+- **Double-entry bookkeeping.** Every transfer writes two entries with signed amounts (`-30.50` and `+30.50`), so the entries of each transfer sum to zero. A transfer can only be built balanced, because only `Transfer` can create entries.
+- **Deposits come from a settlement account.** Each currency has one settlement account, the bank's side of the books. A deposit is a transfer from it, so it goes negative and the trial balance per currency stays at zero.
+- **Customer accounts can't go negative.** This is checked in Java for a clean error and by a database `CHECK` as the last line of defense.
+- **Entries are never updated or deleted.** A mistake is corrected with a reversing transfer, which keeps the audit trail intact. `accounts.balance` is a cached sum of the entries, and reconciliation queries check that the two agree.
+- **400 vs 422.** A malformed request (bad JSON, an amount like `"abc"`) is a 400. A well-formed request that breaks a business rule (insufficient funds, currency mismatch, too many decimals) is a 422.
 - **Explicit currencies.** Every account has an ISO 4217 currency, and only GHS, USD and EUR are supported.
 - **App-generated UUIDv7 ids.** IDs are time-ordered, which keeps primary-key index inserts sequential, and they're known before the insert.
 - **The schema belongs to migrations.** Flyway creates the schema, and Hibernate only validates against it (`ddl-auto: validate`).
@@ -41,10 +46,23 @@ Swagger UI: http://localhost:8081/swagger-ui.html
 |---|---|---|
 | POST | `/accounts` | Open an account with a zero balance |
 | GET | `/accounts/{id}` | Get an account and its balance |
+| POST | `/accounts/{accountId}/deposits` | Deposit money from the settlement account |
+| POST | `/transfers` | Move money between two customer accounts |
+| GET | `/transfers/{id}` | Get a transfer with its entries |
 
 ```bash
+# open an account
 curl -i -X POST localhost:8081/accounts \
   -H 'Content-Type: application/json' -d '{"currency":"GHS"}'
+
+# deposit into it
+curl -i -X POST localhost:8081/accounts/<accountId>/deposits \
+  -H 'Content-Type: application/json' -d '{"amount":"100.00","currency":"GHS"}'
+
+# transfer to another account
+curl -i -X POST localhost:8081/transfers \
+  -H 'Content-Type: application/json' \
+  -d '{"fromAccountId":"<fromId>","toAccountId":"<toId>","amount":"30.50","currency":"GHS"}'
 ```
 
 Errors come back as RFC 9457 problem details.
